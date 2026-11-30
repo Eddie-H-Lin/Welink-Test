@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WeLink 扫码聊天</title>
+  <!-- WeLink 轻应用 JSAPI（华为云版官方地址；内部版 WeLink 换成内部开放平台给的路径） -->
+  <script src="https://open-doc.welink.huaweicloud.com/docs/jsapi/2.0.4/hwh5-cloudonline.js"></script>
+  <style>
+    body { font-family: -apple-system, "PingFang SC", sans-serif; padding: 24px; color: #222; }
+    h2 { font-size: 18px; margin: 0 0 12px; }
+    button { width: 100%; padding: 12px; margin: 6px 0; font-size: 16px; border: 0; border-radius: 8px; background: #1a73e8; color: #fff; }
+    button.secondary { background: #e8eaed; color: #222; }
+    #log { margin-top: 16px; font: 12px/1.5 monospace; white-space: pre-wrap; background: #f5f5f5; padding: 8px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <h2 id="title">正在打开聊天…</h2>
+  <div id="actions" style="display:none">
+    <button id="btnChat">打开聊天</button>
+    <button id="btnProfile" class="secondary">打开个人名片</button>
+  </div>
+  <div id="log"></div>
+
+  <script>
+    // 二维码内容示例：https://your-domain/welink-chat/index.html?uid=l00123456&name=张三
+    // debug=1 时显示诊断日志，方便第一次在手机上验证
+    var params = new URLSearchParams(location.search);
+    var uid = params.get('uid') || 'e84284791'; // 测试用默认账号，二维码里带 uid 时以二维码为准
+    var name = params.get('name') || '';
+    var debug = params.get('debug') === '1';
+
+    function log(msg) {
+      if (!debug) return;
+      document.getElementById('log').textContent += msg + '\n';
+    }
+    function setTitle(t) { document.getElementById('title').textContent = t; }
+
+    function openChat() {
+      log('调用 HWH5.openIMChat chatID=' + uid);
+      return HWH5.openIMChat({ chatID: uid, chatType: '0', chatName: name })
+        .then(function (r) { log('openIMChat OK: ' + JSON.stringify(r)); })
+        .catch(function (e) {
+          log('openIMChat 失败: ' + JSON.stringify(e));
+          setTitle('无法直接打开聊天，请点下方按钮');
+          document.getElementById('actions').style.display = 'block';
+        });
+    }
+
+    function openProfile() {
+      log('调用 HWH5.openUserProfile userId=' + uid);
+      HWH5.openUserProfile({ userId: uid })
+        .catch(function (e) { log('openUserProfile 失败: ' + JSON.stringify(e)); });
+    }
+
+    document.getElementById('btnChat').onclick = openChat;
+    document.getElementById('btnProfile').onclick = openProfile;
+
+    log('UA: ' + navigator.userAgent);
+    log('uid: ' + uid);
+    log('HWH5 存在: ' + (typeof window.HWH5 !== 'undefined'));
+
+    if (!uid) {
+      setTitle('二维码缺少 uid 参数');
+    } else if (typeof window.HWH5 === 'undefined') {
+      // 系统相机 / 普通浏览器打开时会走到这里
+      setTitle('请使用 WeLink「扫一扫」扫描此二维码');
+    } else {
+      if (name) setTitle('正在打开与 ' + name + ' 的聊天…');
+      openChat();
+    }
+  </script>
+</body>
+</html>
